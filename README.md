@@ -130,6 +130,8 @@ VeilGuard uses shared geometry, compact data structures, cached visibility masks
 
 Compared with beta.5, the latest mixed run used approximately 5.7% less peak resident memory and 4.0% less retained heap, while tick times increased. Both runs maintained approximately 20 TPS.
 
+### Performance staying stable or rising by only a little is the best i can do every version improves on the hiding fetures while optimizing other stuff + it was already pretty well optimized in beta 5
+
 These are short development runs with simulated clients, not controlled measurements of incremental plugin overhead. The mixed workload combines stationary underground, elevated and moving clients. Results do not establish maximum capacity or long-term stability. Real performance depends on hardware, terrain, player activity and configuration.
 
 </details>

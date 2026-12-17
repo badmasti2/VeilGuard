@@ -1,12 +1,10 @@
-[README (1).md](https://github.com/user-attachments/files/36368975/README.1.md)
-
 <div align="center">
 
 # VeilGuard
 
 **Protect world information. Preserve gameplay.**
 
-Server-side anti-X-ray, anti-freecam, anti-ESP and automatic base protection for Paper.
+Server-side anti-X-ray, anti-freecam, anti-ESP and automatic terrain and storage protection for Paper.
 
 ![Paper](https://img.shields.io/badge/Paper-26.3-5865F2?style=flat-square) ![Java](https://img.shields.io/badge/Java-25-E76F00?style=flat-square) ![Status](https://img.shields.io/badge/Status-Public%20beta-D29922?style=flat-square) ![License](https://img.shields.io/badge/License-GPL--3.0--only-238636?style=flat-square)
 
@@ -22,7 +20,7 @@ VeilGuard is the Java successor to [HorizonGuard](https://github.com/badmasti2/H
 
 Rather than detecting cheats on the client, VeilGuard manages the world information each player receives. Protection extends beyond ores to underground terrain, caves, bases, storage, spawners and entities.
 
-> **Release status:** VeilGuard 26.3 (internal version `26.3-beta.9`) completed 122 automated checks with zero failures on December 15, 2026. Seven areas still require manual validation. Test on a backed-up staging server before production deployment.
+> **Development build:** `26.3-release-2` (December 17, 2026). 129 automated checks passed, four legacy persistence checks failed, one was inconclusive and seven require manual validation. Rendered skylight remains under investigation.
 
 ## Installation
 
@@ -49,13 +47,23 @@ The [migration script](Migrate-VeilGuard.ps1) copies legacy data into a separate
 ## Performance at a glance
 
 <table>
-<tr><td align="center"><strong>66</strong><br>Simulated clients</td><td align="center"><strong>20.00</strong><br>Average TPS</td><td align="center"><strong>7.69 ms</strong><br>Median tick time</td><td align="center"><strong>13.17 ms</strong><br>P95 tick time</td></tr>
-<tr><td align="center"><strong>50</strong><br>Underground clients</td><td align="center"><strong>19.98</strong><br>Average TPS</td><td align="center"><strong>2.04 ms</strong><br>Median tick time</td><td align="center"><strong>3.46 ms</strong><br>P95 tick time</td></tr>
+<tr><td align="center"><strong>66</strong><br>Simulated clients</td><td align="center"><strong>20.00</strong><br>Average TPS</td><td align="center"><strong>6.03 ms</strong><br>Median tick time</td><td align="center"><strong>10.66 ms</strong><br>P95 tick time</td></tr>
+<tr><td align="center"><strong>50</strong><br>Underground clients</td><td align="center"><strong>19.95</strong><br>Average TPS</td><td align="center"><strong>1.81 ms</strong><br>Median tick time</td><td align="center"><strong>2.96 ms</strong><br>P95 tick time</td></tr>
 </table>
 
-*VeilGuard 26.3, controlled 60-second simulated-client benchmarks, December 15, 2026. Measurements represent total server performance, not plugin-only overhead.*
+*VeilGuard 26.3-release-2, 60-second simulated-client benchmarks, December 17, 2026. Measurements represent total server performance, not plugin-only overhead.*
 
-**122 automated checks passed · 0 failures · 0 inconclusive · 7 manual checks required**
+**129 automated checks passed · 4 legacy persistence failures · 1 inconclusive · 7 manual checks required**
+
+## Changes since the previous public release (beta.9)
+
+- Replaced dedicated base classification and placement persistence with general terrain concealment and independent storage/spawner protection.
+- Simplified ore discovery and improved connected cave restoration across section boundaries, recessed corners and multiple reachable pockets.
+- Separated logical discovery from packet delivery; added a configurable 64-block connected-reveal limit.
+- Improved minecart concealment and lighting restoration.
+- Optimised shared immutable geometry, compact ore indexes, sparse pocket labels, ray traversal, cavity layout reuse and packet encoding.
+- Removed obsolete /vgpack command.
+- Known issue: underground skylight artifacts. A subsequent release-5 candidate introduces filtered skylight corrections and next-tick resynchronisation; its visual fix is not yet confirmed and its performance is not represented below.
 
 ## Documentation
 
@@ -68,7 +76,7 @@ The [migration script](Migrate-VeilGuard.ps1) copies legacy data into a separate
 
 - Per-player underground concealment across the Overworld, Nether and End.
 - Progressive restoration of hidden caves and terrain during legitimate exploration.
-- Automatic protection of natural caves, player-built bases, hidden rooms and underground farms.
+- General concealment of natural caves, enclosed player-built areas and hidden rooms; no dedicated base classifier.
 - Support for large, multi-chunk structures and independent player visibility.
 - Visibility handling for water, glass and partial blocks.
 - Underground concealment without requiring evidence of player construction.
@@ -102,35 +110,23 @@ VeilGuard aims to keep the authoritative world unchanged. Classification is heur
 
 VeilGuard uses shared geometry, compact data structures, cached visibility masks, incremental processing and bounded processing budgets to reduce unnecessary processing and memory pressure.
 
-### Latest benchmark results
+### Release-2 compared with the previous public release (beta.9)
 
-| Metric | 50 underground clients | 66 mixed clients |
-| --- | ---: | ---: |
-| TPS | 19.98 | 20.00 |
-| Median MSPT | 2.04 ms | 7.69 ms |
-| P95 MSPT | 3.46 ms | 13.17 ms |
-| P99 MSPT | 4.18 ms | 17.48 ms |
-| Mean MSPT | 2.21 ms | 8.02 ms |
-| Average CPU usage | 0.204 cores | 1.206 cores |
-| Peak resident memory | 2,164 MiB | 2,665 MiB |
-| Retained heap | 897.5 MiB | 1,290.7 MiB |
-| Allocation rate | 11.35 MiB/s | 95.71 MiB/s |
+| Metric | 50 underground: previous → new | Change | 66 mixed: previous → new | Change |
+| --- | ---: | ---: | ---: | ---: |
+| Median MSPT | 2.04 → 1.81 | -11.3% | 7.69 → 6.03 | -21.6% |
+| P95 MSPT | 3.46 → 2.96 | -14.3% | 13.17 → 10.66 | -19.1% |
+| P99 MSPT | 4.18 → 3.93 | -5.9% | 17.48 → 15.06 | -13.8% |
+| Average CPU (cores) | 0.204 → 0.268 | +31.4% | 1.206 → 1.147 | -4.9% |
+| Peak RSS (MiB) | 2164 → 2064 | -4.6% | 2665 → 2588 | -2.9% |
+| Retained heap (MiB) | 897.5 → 857.1 | -4.5% | 1290.7 → 1236.1 | -4.2% |
+| Allocation (MiB/s) | 11.35 → 13.10 | +15.4% | 95.71 → 92.97 | -2.9% |
 
-### Mixed workload development comparison
+Both workloads maintained approximately 20 TPS. Tick times and memory improved in both workloads, while underground CPU and allocations increased. Report: 20261217-141937-725648.
 
-| Metric | 26.3-beta.5 | 26.3-beta.9 |
-| --- | ---: | ---: |
-| Median MSPT | 7.43 | 7.69 |
-| P95 MSPT | 12.81 | 13.17 |
-| P99 MSPT | 15.64 | 17.48 |
-| Average CPU usage (cores) | 1.215 | 1.206 |
-| Peak resident memory (MiB) | 2,826 | 2,665 |
-| Retained heap (MiB) | 1,344.4 | 1,290.7 |
-| Allocation rate (MiB/s) | 95.04 | 95.71 |
+### Internal optimisation results
 
-Compared with beta.5, the latest mixed run used approximately 5.7% less peak resident memory and 4.0% less retained heap, while tick times increased. Both runs maintained approximately 20 TPS.
-
-### Performance staying stable or rising by only a little is the best i can do every version improves on the hiding fetures while optimizing other stuff + it was already pretty well optimized in beta 5
+Short synthetic moving replays for beta.22 versus beta.21 reported CPU reductions of 24.1% in the Overworld, 43.6% in the Nether and 14.8% in the End. These are component-level development measurements, not release-2 live server speedups.
 
 These are short development runs with simulated clients, not controlled measurements of incremental plugin overhead. The mixed workload combines stationary underground, elevated and moving clients. Results do not establish maximum capacity or long-term stability. Real performance depends on hardware, terrain, player activity and configuration.
 
@@ -147,9 +143,8 @@ These are short development runs with simulated clients, not controlled measurem
 | `/antileak on` | Enable the pack |
 | `/antileak off` | Remove the pack |
 | `/antileak status` | Show client-reported pack status |
-| `/vgpack on` / `/vgpack off` | Offer or remove the separately configured server pack |
 
-Permissions: `veilguard.antileak` and `veilguard.pack` (everyone by default).
+Permission: `veilguard.antileak` (everyone by default).
 
 ### Administrators
 
@@ -162,7 +157,6 @@ Permissions: `veilguard.antileak` and `veilguard.pack` (everyone by default).
 | `/vgadmin reload` | Validate and reload configuration |
 | `/vgadmin exemptions` | List exemptions |
 | `/vgadmin chunk` | Local chunk diagnostics |
-| `/vgbase status` / `here` / `rescan` | Base diagnostics and rescan |
 | `/vgexempt <player>` | Temporarily exempt a player |
 | `/vgunexempt <player>` | Restore protection |
 | `/vg status` | Plugin status |
@@ -196,15 +190,17 @@ The [default configuration](src/main/resources/config.yml) documents available s
 <details>
 <summary><strong>Testing and release status</strong></summary>
 
-The December 15, 2026 GuardVerify report tested `VeilGuard-26.3.jar` (internal version `26.3-beta.9`).
+The December 17, 2026 GuardVerify report tested `VeilGuard-26.3-release-2.jar`.
 
 | Validation result | Count |
 | --- | ---: |
-| Passed | 122 |
-| Failed | 0 |
-| Inconclusive | 0 |
+| Passed | 129 |
+| Failed | 4 |
+| Inconclusive | 1 |
 | Skipped | 0 |
 | Manual validation required | 7 |
+
+The four failures concern removed classification and placement persistence features. Restart placement restoration was inconclusive.
 
 Both quick performance workloads completed. Manual validation remains necessary for rendered lighting and terrain transitions, actual dungeon spawning, perceived sound, long-term resource reclamation, unscripted gameplay, cache provenance and optional configuration paths.
 
